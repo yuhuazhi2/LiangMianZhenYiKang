@@ -1,0 +1,22 @@
+{
+  "database": {
+    "server": "your_server_host",
+    "port": 1433,
+    "database": "your_u8_database",
+    "username": "sa",
+    "password": "",
+    "driver": "SQL Server Native Client 10.0",
+    "trusted_connection": true
+  },
+  "excel_template": {
+    "purchase_order": "采购订单.xls",
+    "sales_order": "销售订单.xls"
+  },
+  "output": {
+    "directory": "output"
+  },
+  "log": {
+    "directory": "logs",
+    "level": "INFO"
+  }
+}
