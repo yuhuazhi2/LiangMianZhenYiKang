@@ -10,7 +10,7 @@ from datetime import datetime
 
 from excel import ExcelReader, ExcelTemplateWriter
 from config import load_config
-from services.data_transform import create_purchase_order_records
+from services.data_transform import create_purchase_order_records_with_count
 
 logger = logging.getLogger("u8_tool.service.purchase_order")
 
@@ -45,9 +45,10 @@ class PurchaseOrderService:
         headers = reader.get_headers()
         logger.info("源文件表头列数: %d", len(headers))
 
-        # 2. 转换数据（含字段映射和固定值）
-        records = create_purchase_order_records(stock_in_file)
-        logger.info("转换后记录数: %d", len(records))
+        # 2. 转换数据（含字段映射和固定值；T列"数量"不为正数的不合规记录自动跳过）
+        records, invalid_count = create_purchase_order_records_with_count(stock_in_file)
+        logger.info("转换后记录数: %d（跳过数量不为正数的不合规记录 %d 条）",
+                    len(records), invalid_count)
 
         # 3. 应用筛选条件（如有）
         if filters:
@@ -72,8 +73,9 @@ class PurchaseOrderService:
         writer = ExcelTemplateWriter(template_path, default_output_dir=self.config.output_dir)
         output_path = writer.write_records(records, output_path)
 
-        logger.info("=== 功能1完成: 生成 %s（%d条）===", output_path, len(records))
-        return output_path, len(records), 0
+        logger.info("=== 功能1完成: 生成 %s（%d条，跳过不合规 %d 条）===",
+                    output_path, len(records), invalid_count)
+        return output_path, len(records), invalid_count
 
     # ---------------------------------------------------------------
     # 辅助

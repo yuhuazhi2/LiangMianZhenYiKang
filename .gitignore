@@ -25,6 +25,10 @@ logs/
 output/
 *.log
 
+# === 测试数据 ===
+# 本地模拟测试数据（make_test_data.py 生成），仅供本地验证，不入库
+test_data/
+
 # === 调试/分析产物 ===
 tools/verify_result.txt
 tools/excel_analysis.txt

@@ -21,7 +21,8 @@ logger = logging.getLogger("u8_tool.service.transform")
 class DataTransformer:
     """数据转换器：源Excel记录 → 目标模板记录"""
 
-    def map_records(self, source_file, field_map, preset_values=None, skip_rules=None):
+    def map_records(self, source_file, field_map, preset_values=None, skip_rules=None,
+                    valid_rules=None):
         """
         读取源文件并按字段映射转换为目标记录列表。
         source_file: 源Excel文件路径（如库存入库单.xls）
@@ -31,6 +32,11 @@ class DataTransformer:
                     [ {"field": 源字段名, "values": [被舍弃的值, ...]}, ... ]
                     命中任意规则（字段值字符串化后属于该规则的舍弃值集合）的记录被跳过。
                     默认None表示不启用跳过过滤（功能1/3不受影响）。
+        valid_rules: 可选有效性规则列表
+                    [ {"field": 源字段名, "operator": 条件符, "value": 值}, ... ]
+                    记录必须满足全部有效性规则才被保留；
+                    命中任意一条不满足（如 数量 <= 0 即不合格）的记录被跳过。
+                    默认None表示不启用有效性过滤。
         返回目标记录列表 [ {目标列名: 值}, ... ]
         """
         reader = ExcelReader(source_file)
@@ -41,6 +47,9 @@ class DataTransformer:
         skip_count = 0
         for rec in source_records:
             if skip_rules and not self._pass_skip_rules(rec, skip_rules):
+                skip_count += 1
+                continue
+            if valid_rules and not self._pass_valid_rules(rec, valid_rules):
                 skip_count += 1
                 continue
             target = self._map_one(rec, field_map, preset_values)
@@ -65,6 +74,19 @@ class DataTransformer:
             for v in rule.get("values", []):
                 if value_str == str(v).strip():
                     return False
+        return True
+
+    @staticmethod
+    def _pass_valid_rules(source_rec, valid_rules):
+        """判断记录是否满足全部有效性规则（任一不满足返回False，即被跳过）"""
+        for rule in valid_rules:
+            field = rule.get("field")
+            if field not in source_rec:
+                return False
+            op = rule.get("operator", "gt")
+            value = rule.get("value")
+            if not DataTransformer._compare(source_rec[field], op, value):
+                return False
         return True
 
     def _map_one(self, source_rec, field_map, preset_values):
@@ -137,11 +159,38 @@ class DataTransformer:
         return False
 
 
-def create_purchase_order_records(source_file):
-    """功能1: 构建采购订单模板记录（由库存入库单转换）"""
-    return DataTransformer().map_records(
-        source_file, STOCK_IN_TO_PURCHASE_ORDER, PURCHASE_ORDER_PRESET
+# 功能1有效性规则：库存入库单T列"数量"必须为正数(>0)才是有效合规记录，否则该行跳过不处理
+PURCHASE_ORDER_VALID_RULES = [
+    {"field": "数量", "operator": "gt", "value": 0},
+]
+
+
+def create_purchase_order_records_with_count(source_file):
+    """
+    功能1: 构建采购订单模板记录（由库存入库单转换）。
+    有效性规则: T列"数量"必须为正数(>0)才是有效合规记录，否则该行跳过不处理。
+    返回: (目标记录列表, 被舍弃的记录数)
+    """
+    records = DataTransformer().map_records(
+        source_file, STOCK_IN_TO_PURCHASE_ORDER, PURCHASE_ORDER_PRESET,
+        valid_rules=PURCHASE_ORDER_VALID_RULES,
     )
+    # 单独统计因"数量不为正数"被舍弃的记录数，供界面展示
+    reader = ExcelReader(source_file)
+    source_records = reader.read_all_records()
+    skipped = sum(
+        1 for rec in source_records
+        if not DataTransformer._pass_valid_rules(rec, PURCHASE_ORDER_VALID_RULES)
+    )
+    if skipped:
+        logger.info("功能1: 跳过数量不为正数(<=0)的记录 %d 条", skipped)
+    return records, skipped
+
+
+def create_purchase_order_records(source_file):
+    """功能1: 构建采购订单模板记录（由库存入库单转换），自动跳过数量不为正数的记录（兼容旧调用）"""
+    records, _ = create_purchase_order_records_with_count(source_file)
+    return records
 
 
 # 功能2专用跳过规则：发货单"退货标志"为1的记录舍弃不用（仅0取用）

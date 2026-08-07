@@ -62,15 +62,27 @@ def main():
     # 3. 字段映射与模板列匹配检查
     log("\n[3] 映射规则与模板列匹配检查")
     try:
+        def flatten_targets(mapping):
+            """展平映射目标列（支持值: 字符串 或 列表一对多）"""
+            targets = []
+            for v in mapping.values():
+                if isinstance(v, (list, tuple)):
+                    targets.extend(v)
+                else:
+                    targets.append(v)
+            return targets
+
         w_po = ExcelTemplateWriter(os.path.join(BASE_DIR, "采购订单.xls"))
         log("  采购订单.xls 模板表头数: %d" % len(w_po.get_headers()))
-        missing = [t for t in STOCK_IN_TO_PURCHASE_ORDER.values() if w_po.find_column(t) < 0]
+        missing = [t for t in flatten_targets(STOCK_IN_TO_PURCHASE_ORDER)
+                   if w_po.find_column(t) < 0]
         missing += [t for t in PURCHASE_ORDER_PRESET.keys() if w_po.find_column(t) < 0]
         log("  功能1映射(入库单→采购订单) 缺失目标列: %s" % (missing if missing else "无，全部匹配"))
 
         w_so = ExcelTemplateWriter(os.path.join(BASE_DIR, "销售订单.xls"))
         log("  销售订单.xls 模板表头数: %d" % len(w_so.get_headers()))
-        missing2 = [t for t in DELIVERY_TO_SALES_ORDER.values() if w_so.find_column(t) < 0]
+        missing2 = [t for t in flatten_targets(DELIVERY_TO_SALES_ORDER)
+                    if w_so.find_column(t) < 0]
         missing2 += [t for t in SALES_ORDER_PRESET.keys() if w_so.find_column(t) < 0]
         log("  功能2映射(发货单→销售订单) 缺失目标列: %s" % (missing2 if missing2 else "无，全部匹配"))
     except Exception as e:

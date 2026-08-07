@@ -467,9 +467,10 @@ class MainWindow(tk.Tk):
         self.append_log("功能1：开始处理库存入库单 → 采购订单模板...")
         service = PurchaseOrderService(self.config)
         out_path, count, skip = service.generate(source, out)
+        skip_msg = f"\n跳过数量不为正数(<=0)的不合规记录 {skip} 条" if skip else ""
         self.after(0, lambda: messagebox.showinfo(
-            "完成", f"已生成采购订单模板: {out_path}\n共 {count} 条记录"))
-        self.append_log(f"功能1完成：{out_path}（{count}条）")
+            "完成", f"已生成采购订单模板: {out_path}\n共 {count} 条记录{skip_msg}"))
+        self.append_log(f"功能1完成：{out_path}（{count}条{skip_msg}）")
 
     def _do_tab2(self, source, out):
         self.append_log("功能2：开始处理发货单 → 销售订单模板...")
