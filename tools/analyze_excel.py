@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-临时脚本：分析项目目录下4个Excel模板文件的结构与字段
+临时脚本：分析项目目录下Excel模板文件的结构与字段
 用于了解U8导出模板的表头、行数、列数等信息
 输出到 UTF-8 编码文件 tools/excel_analysis.txt
 """
@@ -11,8 +11,8 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILES = [
     "采购订单.xls",
     "销售订单.xls",
+    "发货单.xls",
     "库存入库单.xls",
-    "库存出库单.xls",
 ]
 
 OUT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "excel_analysis.txt")

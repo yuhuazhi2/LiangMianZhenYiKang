@@ -2,7 +2,7 @@
 """
 主窗口 - 包含三个功能选项卡:
   功能1: 库存入库单 → 采购订单模板
-  功能2: 库存出库单 → 销售订单模板
+  功能2: 发货单 → 销售订单模板
   功能3: 库存入库单 → 采购订单模板 + 直写到货单
 """
 import logging
@@ -146,7 +146,7 @@ class MainWindow(tk.Tk):
         self.tab3 = ttk.Frame(self.notebook, padding=10)
 
         self.notebook.add(self.tab1, text="功能1: 入库单→采购订单模板")
-        self.notebook.add(self.tab2, text="功能2: 出库单→销售订单模板")
+        self.notebook.add(self.tab2, text="功能2: 发货单→销售订单模板")
         self.notebook.add(self.tab3, text="功能3: 入库单→采购订单+到货单")
 
         # 为三个功能页签指定区别背景色
@@ -237,22 +237,22 @@ class MainWindow(tk.Tk):
                    width=20).grid(row=5, column=1, sticky="w", padx=5, pady=10)
 
     # ---------------------------------------------------------------
-    # 功能2界面: 库存出库单 → 销售订单模板
+    # 功能2界面: 发货单 → 销售订单模板
     # ---------------------------------------------------------------
     def _build_tab2(self):
         tab = self.tab2
         tab.columnconfigure(1, weight=1)
 
-        ttk.LabelFrame(tab, text=" 功能2：出库单→销售订单模板 ",
+        ttk.LabelFrame(tab, text=" 功能2：发货单→销售订单模板 ",
                        style="Banner2.TLabelframe", padding=6).grid(
             row=0, column=0, columnspan=3, sticky="we", pady=(0, 10))
 
         self.tab2_file_var = tk.StringVar()
-        self._build_file_selector(tab, 1, "库存出库单文件:", self.tab2_file_var,
-                                  lambda: self._browse_excel("库存出库单", self.tab2_file_var))
+        self._build_file_selector(tab, 1, "发货单文件:", self.tab2_file_var,
+                                  lambda: self._browse_excel("发货单", self.tab2_file_var))
 
         self.tab2_out_var = tk.StringVar()
-        self._build_file_selector(tab, 2, "输出销售订单模板:", self.tab2_out_var,
+        self._build_file_selector(tab, 2, "输出销售订单文件:", self.tab2_out_var,
                                   lambda: self._browse_output("销售订单", self.tab2_out_var))
 
         self._build_filter_row(tab, 3)
@@ -260,7 +260,9 @@ class MainWindow(tk.Tk):
         desc_frame = ttk.LabelFrame(tab, text=" 说明 ", padding=8)
         desc_frame.grid(row=4, column=0, columnspan=3, sticky="we", pady=8)
         ttk.Label(desc_frame, text=
-            "流程: 选择库存出库单.xls → 自动筛选整理数据 → 填列销售订单.xls模板\n"
+            "流程: 选择发货单.xls（只读提取，不修改源文件）→ 取每行记录指定列内容\n"
+            "→ 增加记录填列到销售订单.xls模板副本，生成文件保存到 output 目录\n"
+            "销售订单.xls模板文件与发货单.xls源文件均不会被修改覆盖\n"
             "生成后通过用友导入工具手工导入账套（不直接写库）",
             foreground="gray", justify="left").pack(anchor="w")
 
@@ -423,7 +425,7 @@ class MainWindow(tk.Tk):
         """执行功能2"""
         source = self.tab2_file_var.get().strip()
         if not source:
-            messagebox.showwarning("提示", "请选择库存出库单.xls文件")
+            messagebox.showwarning("提示", "请选择发货单.xls文件")
             return
         if not os.path.exists(source):
             messagebox.showwarning("提示", "所选文件不存在")
@@ -470,12 +472,13 @@ class MainWindow(tk.Tk):
         self.append_log(f"功能1完成：{out_path}（{count}条）")
 
     def _do_tab2(self, source, out):
-        self.append_log("功能2：开始处理库存出库单 → 销售订单模板...")
-        service = SalesOrderService(self.config)
+        self.append_log("功能2：开始处理发货单 → 销售订单模板...")
+        service = SalesOrderService(self.config, db_connector=self.db)
         out_path, count, skip = service.generate(source, out)
+        skip_msg = f"\n舍弃退货标志=1的记录 {skip} 条" if skip else ""
         self.after(0, lambda: messagebox.showinfo(
-            "完成", f"已生成销售订单模板: {out_path}\n共 {count} 条记录"))
-        self.append_log(f"功能2完成：{out_path}（{count}条）")
+            "完成", f"已生成销售订单文件: {out_path}\n共 {count} 条记录{skip_msg}"))
+        self.append_log(f"功能2完成：{out_path}（{count}条{skip_msg}）")
 
     def _do_tab3(self, source, out):
         self.append_log("功能3：开始处理库存入库单 → 采购订单模板 + 写到货单...")

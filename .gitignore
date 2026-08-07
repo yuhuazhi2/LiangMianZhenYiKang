@@ -28,6 +28,7 @@ output/
 # === 调试/分析产物 ===
 tools/verify_result.txt
 tools/excel_analysis.txt
+tools/delivery_analysis.txt
 
 # === 敏感配置文件 ===
 # 数据库连接配置含真实服务器/密码，仅提交示例模板
@@ -35,11 +36,12 @@ config/settings.json
 config/settings.local.json
 
 # === Excel 业务数据文件 ===
-# 源数据文件（库存出入库单）可能含真实业务数据，不含版本价值，不入库
+# 源数据文件（库存出入库单、发货单）可能含真实业务数据，不含版本价值，不入库
 # 注意: 采购订单.xls / 销售订单.xls 为U8导出模板（仅表头无数据），
-#       是程序运行必需依赖，随仓库一起提交
+#       是程序运行必需依赖，随仓库一起提交，程序只读不覆盖
 库存入库单.xls
 库存出库单.xls
+发货单.xls
 
 # === 系统文件 ===
 Thumbs.db

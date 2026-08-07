@@ -32,7 +32,7 @@ def main():
         from services.data_transform import DataTransformer
         from services.field_mapping import (
             STOCK_IN_TO_PURCHASE_ORDER, PURCHASE_ORDER_PRESET,
-            STOCK_OUT_TO_SALES_ORDER, SALES_ORDER_PRESET,
+            DELIVERY_TO_SALES_ORDER, SALES_ORDER_PRESET,
         )
         from services.purchase_order_service import PurchaseOrderService
         from services.sales_order_service import SalesOrderService
@@ -54,10 +54,10 @@ def main():
         log("  库存入库单读取失败: %s" % e)
 
     try:
-        r2 = ExcelReader(os.path.join(BASE_DIR, "库存出库单.xls"))
-        log("  库存出库单.xls 表头数: %d" % len(r2.get_headers()))
+        r2 = ExcelReader(os.path.join(BASE_DIR, "发货单.xls"))
+        log("  发货单.xls 表头数: %d" % len(r2.get_headers()))
     except Exception as e:
-        log("  库存出库单读取失败: %s" % e)
+        log("  发货单读取失败: %s" % e)
 
     # 3. 字段映射与模板列匹配检查
     log("\n[3] 映射规则与模板列匹配检查")
@@ -70,9 +70,9 @@ def main():
 
         w_so = ExcelTemplateWriter(os.path.join(BASE_DIR, "销售订单.xls"))
         log("  销售订单.xls 模板表头数: %d" % len(w_so.get_headers()))
-        missing2 = [t for t in STOCK_OUT_TO_SALES_ORDER.values() if w_so.find_column(t) < 0]
+        missing2 = [t for t in DELIVERY_TO_SALES_ORDER.values() if w_so.find_column(t) < 0]
         missing2 += [t for t in SALES_ORDER_PRESET.keys() if w_so.find_column(t) < 0]
-        log("  功能2映射(出库单→销售订单) 缺失目标列: %s" % (missing2 if missing2 else "无，全部匹配"))
+        log("  功能2映射(发货单→销售订单) 缺失目标列: %s" % (missing2 if missing2 else "无，全部匹配"))
     except Exception as e:
         log("  模板检查失败: %s" % e)
 
@@ -83,6 +83,20 @@ def main():
         # 先只转换不写文件，验证转换逻辑
         from services.data_transform import create_purchase_order_records
         records = create_purchase_order_records(os.path.join(BASE_DIR, "库存入库单.xls"))
+        log("  转换记录数: %d" % len(records))
+        if records:
+            log("  第一条记录字段数: %d" % len(records[0]))
+            log("  示例数据: %s" % {k: records[0].get(k) for k in list(records[0])[:6]})
+        else:
+            log("  警告: 记录为空，需检查源文件有无数据行")
+    except Exception as e:
+        log("  转换失败: %s" % e)
+
+    # 4.1 数据转换联调（功能2，发货单→销售订单）
+    log("\n[4.1] 功能2数据转换联调（发货单→销售订单）")
+    try:
+        from services.data_transform import create_sales_order_records
+        records = create_sales_order_records(os.path.join(BASE_DIR, "发货单.xls"))
         log("  转换记录数: %d" % len(records))
         if records:
             log("  第一条记录字段数: %d" % len(records[0]))
