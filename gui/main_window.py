@@ -3,7 +3,7 @@
 主窗口 - 包含三个功能选项卡:
   功能1: 库存入库单 → 采购订单模板
   功能2: 发货单 → 销售订单模板
-  功能3: 库存入库单 → 采购订单模板 + 直写到货单
+  功能3: 采购订单_填充.xls → 到货单直写库
 """
 import logging
 import os
@@ -17,7 +17,6 @@ from gui.db_dialog import DatabaseDialog
 from services.purchase_order_service import PurchaseOrderService
 from services.sales_order_service import SalesOrderService
 from services.arrival_service import ArrivalService
-from gui.check_indicator import create_check_images
 
 logger = logging.getLogger("u8_tool.gui.main")
 
@@ -147,7 +146,7 @@ class MainWindow(tk.Tk):
 
         self.notebook.add(self.tab1, text="功能1: 入库单→采购订单模板")
         self.notebook.add(self.tab2, text="功能2: 发货单→销售订单模板")
-        self.notebook.add(self.tab3, text="功能3: 入库单→采购订单+到货单")
+        self.notebook.add(self.tab3, text="功能3: 采购订单_填充→到货单")
 
         # 为三个功能页签指定区别背景色
         # 高版本Tk支持页签级style；Tk 8.6（Python 3.11自带）不支持，
@@ -271,63 +270,43 @@ class MainWindow(tk.Tk):
                    width=20).grid(row=5, column=1, sticky="w", padx=5, pady=10)
 
     # ---------------------------------------------------------------
-    # 功能3界面: 库存入库单 → 采购订单模板 + 直写到货单
+    # 功能3界面: 采购订单_填充.xls → 到货单直写库
     # ---------------------------------------------------------------
     def _build_tab3(self):
         tab = self.tab3
         tab.columnconfigure(1, weight=1)
 
-        ttk.LabelFrame(tab, text=" 功能3：入库单→采购订单+到货单 ",
+        ttk.LabelFrame(tab, text=" 功能3：采购订单_填充→到货单 ",
                        style="Banner3.TLabelframe", padding=6).grid(
             row=0, column=0, columnspan=3, sticky="we", pady=(0, 10))
 
         self.tab3_file_var = tk.StringVar()
-        self._build_file_selector(tab, 1, "库存入库单文件:", self.tab3_file_var,
-                                  lambda: self._browse_excel("库存入库单", self.tab3_file_var))
-
-        self.tab3_out_var = tk.StringVar()
-        self._build_file_selector(tab, 2, "输出采购订单模板:", self.tab3_out_var,
-                                  lambda: self._browse_output("采购订单", self.tab3_out_var))
-
-        self.tab3_write_db_var = tk.BooleanVar(value=True)
-        # 大号自绘勾选框：clam主题下ttk复选框选中显示"X"，用户无法区分；
-        # 用indicatoron=False + image/selectimage展示 未选中□/选中☑ 大图标
-        self.tab3_check_imgs = create_check_images()
-        tk.Checkbutton(tab, text="同时向账套数据库写入到货单记录",
-                       variable=self.tab3_write_db_var,
-                       image=self.tab3_check_imgs[0],
-                       selectimage=self.tab3_check_imgs[1],
-                       indicatoron=False, compound="left",
-                       bg="#F0F2F5", activebackground="#F0F2F5",
-                       fg="#333333", anchor="w", font=("微软雅黑", 10)).grid(
-            row=3, column=1, sticky="w", padx=5, pady=6)
-
-        self._build_filter_row(tab, 4)
+        self._build_file_selector(tab, 1, "采购订单_填充文件:", self.tab3_file_var,
+                                  lambda: self._browse_excel("采购订单_填充", self.tab3_file_var))
 
         self.tab3_db_status = ttk.Label(tab, text="数据库: 未连接", foreground="red")
-        self.tab3_db_status.grid(row=5, column=1, sticky="w", padx=5, pady=2)
+        self.tab3_db_status.grid(row=2, column=1, sticky="w", padx=5, pady=2)
 
-        # 撤销上次写入按钮（框架预置，待到货单SQL实现后启用）
-        # 功能: 删除最近一次成功写入的到货单记录（含主表/子表/收发记录）
+        # 撤销上次写入按钮（回滚最近一次成功写入的到货单记录）
         self.tab3_rollback_btn = ttk.Button(
             tab, text="撤销上次到货单写入", style="Danger.TButton",
             command=self.rollback_tab3,
             state="disabled", width=24)
-        self.tab3_rollback_btn.grid(row=6, column=1, sticky="w", padx=5, pady=4)
+        self.tab3_rollback_btn.grid(row=3, column=1, sticky="w", padx=5, pady=4)
 
         desc_frame = ttk.LabelFrame(tab, text=" 说明 ", padding=8)
-        desc_frame.grid(row=7, column=0, columnspan=3, sticky="we", pady=8)
+        desc_frame.grid(row=4, column=0, columnspan=3, sticky="we", pady=8)
         ttk.Label(desc_frame, text=
-            "流程: 选择库存入库单.xls → 筛选整理数据 → 填列采购订单.xls模板\n"
-            "同时向账套数据库对应表写入到货单记录（直接写库操作）\n"
+            "流程: 选择功能1生成的采购订单_填充.xls → 读取整理数据\n"
+            "→ 向账套数据库写入到货单记录（主表PU_ArrivalVouch + 子表PU_ArrivalVouchs）\n"
             "写入全程在数据库事务中执行，任一步失败自动整体回滚\n"
             "撤销按钮: 删除最近一次成功写入的到货单（需数据库已连接）\n"
             "注意: 写入到货单前必须先连接数据库",
             foreground="gray", justify="left").pack(anchor="w")
 
-        ttk.Button(tab, text="执行转换并写到货单", style="Run3.TButton",
+        ttk.Button(tab, text="执行生成到货单", style="Run3.TButton",
                    command=self.run_tab3,
-                   width=24).grid(row=8, column=1, sticky="w", padx=5, pady=10)
+                   width=24).grid(row=5, column=1, sticky="w", padx=5, pady=10)
 
     # ---------------------------------------------------------------
     # 文件选择
@@ -437,17 +416,16 @@ class MainWindow(tk.Tk):
         """执行功能3"""
         source = self.tab3_file_var.get().strip()
         if not source:
-            messagebox.showwarning("提示", "请选择库存入库单.xls文件")
+            messagebox.showwarning("提示", "请选择采购订单_填充.xls文件（功能1生成的采购订单模板）")
             return
         if not os.path.exists(source):
             messagebox.showwarning("提示", "所选文件不存在")
             return
-        # 需要写库时必须已连接数据库
-        if self.tab3_write_db_var.get() and self.db is None:
+        # 写库时必须已连接数据库
+        if self.db is None:
             messagebox.showwarning("提示", "请先连接数据库（点击顶部“数据库连接设置”）")
             return
-        out = self.tab3_out_var.get().strip() or None
-        self._run_async(self._do_tab3, source, out)
+        self._run_async(self._do_tab3, source)
 
     def _run_async(self, func, *args):
         """后台线程执行任务，避免阻塞界面"""
@@ -456,7 +434,9 @@ class MainWindow(tk.Tk):
                 func(*args)
             except Exception as e:
                 logger.exception("任务执行失败")
-                self.after(0, lambda: messagebox.showerror("执行失败", str(e)))
+                err_msg = str(e)
+                # 用默认参数绑定异常信息，避免lambda闭包引用已释放的异常变量
+                self.after(0, lambda m=err_msg: messagebox.showerror("执行失败", m))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -481,20 +461,19 @@ class MainWindow(tk.Tk):
             "完成", f"已生成销售订单文件: {out_path}\n共 {count} 条记录{skip_msg}"))
         self.append_log(f"功能2完成：{out_path}（{count}条{skip_msg}）")
 
-    def _do_tab3(self, source, out):
-        self.append_log("功能3：开始处理库存入库单 → 采购订单模板 + 写到货单...")
+    def _do_tab3(self, source):
+        self.append_log("功能3：开始处理采购订单_填充.xls → 写到货单...")
         service = ArrivalService(self.config, db_connector=self.db)
-        out_path, count, db_count = service.generate(
-            source, out, write_db=self.tab3_write_db_var.get())
+        out_path, count, db_count = service.generate(source, write_db=True)
 
-        # 写库成功后启用"撤销上次写入"按钮（框架预置，SQL实现后生效）
+        # 写库成功后启用"撤销上次写入"按钮
         if db_count > 0:
             self.after(0, lambda: self.tab3_rollback_btn.config(state="normal"))
 
         self.after(0, lambda: messagebox.showinfo(
-            "完成", f"已生成采购订单模板: {out_path}\n共 {count} 条记录\n"
+            "完成", f"数据源: {out_path}\n共 {count} 条记录\n"
                     f"写入到货单: {db_count} 条"))
-        self.append_log(f"功能3完成：模板{out_path}（{count}条）")
+        self.append_log(f"功能3完成：源文件 {out_path}（{count}条）")
 
     # ---------------------------------------------------------------
     # 撤销上次到货单写入（手动回滚）

@@ -81,7 +81,7 @@ class DatabaseConnector:
 
             try:
                 conn = pyodbc.connect(conn_str, timeout=self.timeout, autocommit=False)
-                conn.setencoding(encoding="utf-8")  # 设置编码，避免中文乱码
+                # 已移除 setencoding("utf-8"): 实测Native Client11+SQL2008R2下中文参数无法匹配(0条/外键冲突)，用驱动默认ANSI(GBK)编码
                 self._conn = conn
                 logger.info("数据库连接成功")
                 return conn

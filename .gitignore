@@ -33,6 +33,14 @@ test_data/
 tools/verify_result.txt
 tools/excel_analysis.txt
 tools/delivery_analysis.txt
+# 诊断脚本输出（含真实库表结构/数据采样）
+tools/*_analysis.txt
+tools/*_check.txt
+tools/*_verify.txt
+tools/*_test.txt
+tools/*_ops.txt
+tools/*_mapping.txt
+tools/insert_full.txt
 
 # === 敏感配置文件 ===
 # 数据库连接配置含真实服务器/密码，仅提交示例模板
@@ -40,12 +48,22 @@ config/settings.json
 config/settings.local.json
 
 # === Excel 业务数据文件 ===
-# 源数据文件（库存出入库单、发货单）可能含真实业务数据，不含版本价值，不入库
-# 注意: 采购订单.xls / 销售订单.xls 为U8导出模板（仅表头无数据），
+# 源数据文件（库存出入库单、发货单、采购订单_填充）可能含真实业务数据，不入库
+# 注意: 采购订单.xls / 销售订单.xls 为U8导出空模板（仅表头无数据），
 #       是程序运行必需依赖，随仓库一起提交，程序只读不覆盖
 库存入库单.xls
 库存出库单.xls
 发货单.xls
+采购订单_填充.xls
+# 功能1生成的采购订单填充文件（含业务数据）
+output/采购订单_填充_*.xls
+output/销售订单_填充_*.xls
+
+# === 数据库跟踪记录与表结构信息（含真实业务数据/账套信息，不入库） ===
+发货单跟踪记录*.trc
+发货单跟踪记录*.xml
+*结构信息.csv
+*.trc
 
 # === 系统文件 ===
 Thumbs.db
