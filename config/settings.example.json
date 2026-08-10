@@ -1,5 +1,7 @@
 {
+  "_说明": "此文件为配置示例模板。首次运行程序时，若 config/settings.json 不存在，程序会自动复制本文件生成 settings.json。请将 settings.json 中的连接参数改为真实值（本示例文件建议保持原样，方便日后对照）。",
   "database": {
+    "_说明": "数据库连接配置（用友U8账套 SQL Server 2008 R2）",
     "server": "your_server_host",
     "port": 1433,
     "database": "your_u8_database",
@@ -9,13 +11,16 @@
     "trusted_connection": true
   },
   "excel_template": {
+    "_说明": "Excel 模板文件名（位于项目根目录，程序会先查根目录，再查 config/ 目录）",
     "purchase_order": "采购订单.xls",
     "sales_order": "销售订单.xls"
   },
   "output": {
+    "_说明": "输出目录：功能1/功能2 生成的文件默认保存位置（相对项目根目录）",
     "directory": "output"
   },
   "log": {
+    "_说明": "日志目录与级别配置",
     "directory": "logs",
     "level": "INFO"
   }

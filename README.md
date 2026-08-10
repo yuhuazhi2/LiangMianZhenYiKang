@@ -17,11 +17,34 @@
 - **用友版本**：U8V12.5
 - **Python**：3.8+（开发环境为3.11.9）
 
+## 安全说明（启动密码）
+
+程序启动时会弹出**"启动验证"**窗口，要求输入启动密码：
+
+- **默认密码**：`yuhuazhi`（硬编码在 [`main.py`](main.py) 顶部的 `APP_PASSWORD` 常量中）
+- **验证方式**：
+  - 密码正确 → 进入主界面
+  - 密码错误 → 对话框内提示剩余次数（最多尝试 5 次）
+  - 错误次数用尽或点击"退出" → 程序直接退出
+- **修改密码**：编辑 [`main.py`](main.py) 顶部的 `APP_PASSWORD = "yuhuazhi"`，改成你想要的密码即可
+
+> **密码验证流程图**：
+> ```
+> 启动程序 → 弹出密码验证窗口 → 输入密码
+>       │                          │
+>       │ 正确                     │ 错误
+>       ▼                          ▼
+>   进入主界面              提示剩余次数（最多5次）
+>                                   │ 次数用尽
+>                                   ▼
+>                             程序退出
+> ```
+
 ## 目录结构
 
 ```
 LiangMianZhenYiKang/
-├── main.py                     # 程序入口
+├── main.py                     # 程序入口（含启动密码验证）
 ├── requirements.txt            # Python依赖
 ├── .gitignore                  # Git忽略规则
 ├── config/
@@ -30,10 +53,10 @@ LiangMianZhenYiKang/
 │   ├── config_loader.py        # 配置加载（缺失时自动从示例创建）
 │   └── logging_config.py       # 日志配置
 ├── database/
-│   └── db_connector.py         # SQL Server连接模块（支持多ODBC驱动）
+│   └── db_connector.py         # SQL Server连接模块（支持多ODBC驱动、事务）
 ├── excel/
 │   ├── excel_reader.py         # .xls读取
-│   └── excel_writer.py         # 模板写入（保留格式）
+│   └── excel_writer.py         # 模板写入（保留格式，绝不覆盖模板原文件）
 ├── services/
 │   ├── field_mapping.py        # 字段映射规则定义
 │   ├── data_transform.py       # 数据转换核心
@@ -42,10 +65,11 @@ LiangMianZhenYiKang/
 │   └── arrival_service.py         # 功能3
 ├── gui/
 │   ├── main_window.py          # 主窗口（三个功能选项卡）
-│   └── db_dialog.py            # 数据库连接对话框
+│   ├── db_dialog.py            # 数据库连接对话框
+│   └── check_indicator.py      # 大号复选框图像工具
 ├── utils/
 │   └── helpers.py              # 日期/数值处理辅助
-├── tools/                      # 开发调试工具
+├── tools/                      # 开发调试工具（详见下方"开发调试"章节）
 ├── 采购订单.xls               # U8采购订单导入模板（程序依赖，随仓库提交）
 ├── 销售订单.xls               # U8销售订单导入模板（程序依赖，随仓库提交，只读不覆盖）
 ├── 发货单.xls                 # 功能2源数据（提取记录填列销售订单，只读不覆盖）
@@ -54,6 +78,29 @@ LiangMianZhenYiKang/
 ```
 
 > **数据文件说明**：`采购订单.xls` 与 `销售订单.xls` 为 U8 导出的空模板（仅表头），程序运行所必需，随仓库提交；`销售订单.xls` 模板文件与 `发货单.xls` 源文件程序只读取、绝不修改覆盖；`库存入库单.xls` 为功能1/3业务源数据（可能含真实数据），请在本地自行准备，不纳入版本管理。
+
+## 代码注释说明（新手阅读指南）
+
+本项目**所有源码文件均已添加详细中文注释**，方便初学者阅读与研究：
+
+- **模块顶部说明**：每个文件顶部都有模块级注释，概括该模块的用途、功能与关键技术点
+- **类与方法注释**：每个类、方法都有 docstring，说明其作用、参数、返回值
+- **关键逻辑行内注释**：重要的业务逻辑、边界情况、实现要点均有行内中文注释
+- **配置与常量注释**：所有配置项、常量均说明了含义与用途
+
+**推荐阅读顺序（按依赖关系）**：
+
+1. [`main.py`](main.py) —— 程序入口，了解整体启动流程与密码验证
+2. [`config/config_loader.py`](config/config_loader.py) —— 配置加载
+3. [`utils/helpers.py`](utils/helpers.py) —— 基础工具函数
+4. [`excel/excel_reader.py`](excel/excel_reader.py) —— Excel读取
+5. [`excel/excel_writer.py`](excel/excel_writer.py) —— Excel模板写入
+6. [`services/field_mapping.py`](services/field_mapping.py) —— 字段映射规则
+7. [`services/data_transform.py`](services/data_transform.py) —— 数据转换核心
+8. [`services/purchase_order_service.py`](services/purchase_order_service.py) —— 功能1
+9. [`services/sales_order_service.py`](services/sales_order_service.py) —— 功能2
+10. [`services/arrival_service.py`](services/arrival_service.py) —— 功能3
+11. [`gui/main_window.py`](gui/main_window.py) —— 主窗口界面
 
 ## 安装步骤
 
@@ -91,6 +138,8 @@ LiangMianZhenYiKang/
 ```bash
 .venv\Scripts\python main.py
 ```
+
+> **提示**：启动时会先弹出**启动密码验证窗口**，输入密码 `yuhuazhi`（默认）后方可进入主界面。
 
 ### 3. 功能1: 库存入库单 → 采购订单
 
@@ -158,6 +207,28 @@ LiangMianZhenYiKang/
 
 ## 开发调试
 
+`tools/` 目录存放开发调试脚本，每个脚本均有详细注释说明其用途。常用脚本一览：
+
+| 脚本 | 用途 |
+|------|------|
+| [`tools/verify_framework.py`](tools/verify_framework.py) | 框架验证：检查模块导入、映射与模板匹配 |
+| [`tools/verify_new_rule.py`](tools/verify_new_rule.py) | 新规则验证（需先运行 make_test_data.py 生成测试数据） |
+| [`tools/verify_real_data.py`](tools/verify_real_data.py) | 真实 库存入库单.xls 完整流程验证 |
+| [`tools/make_test_data.py`](tools/make_test_data.py) | 生成模拟 库存入库单.xls 测试数据 |
+| [`tools/analyze_excel.py`](tools/analyze_excel.py) | Excel 模板结构分析 |
+| [`tools/analyze_template_format.py`](tools/analyze_template_format.py) | 模板单元格格式分析 |
+| [`tools/analyze_po_filled.py`](tools/analyze_po_filled.py) | 采购订单_填充.xls 内容分析 |
+| [`tools/analyze_trace.py`](tools/analyze_trace.py) / [`tools/analyze_trc.py`](tools/analyze_trc.py) | U8数据库跟踪记录分析 |
+| [`tools/extract_inserts.py`](tools/extract_inserts.py) / [`tools/parse_insert_mapping.py`](tools/parse_insert_mapping.py) | 提取/解析 INSERT 语句 |
+| [`tools/check_data_files.py`](tools/check_data_files.py) | 检查 xls 文件是否含数据行 |
+| [`tools/diagnose_db.py`](tools/diagnose_db.py) | 只读诊断数据库表结构 |
+| [`tools/check_currency.py`](tools/check_currency.py) | 检查币种表原始值（排查外键冲突） |
+| [`tools/test_encoding.py`](tools/test_encoding.py) / [`tools/pinpoint_encoding.py`](tools/pinpoint_encoding.py) / [`tools/verify_connector.py`](tools/verify_connector.py) / [`tools/final_check.py`](tools/final_check.py) | 中文编码问题排查验证 |
+| [`tools/validate_fk.py`](tools/validate_fk.py) | 外键字段合法性校验 |
+| [`tools/verify_output.py`](tools/verify_output.py) | 输出 Excel 文件内容检查 |
+
+常用命令示例：
+
 ```bash
 # 语法检查
 .venv\Scripts\python -m py_compile main.py (及各模块)
@@ -166,7 +237,8 @@ LiangMianZhenYiKang/
 .venv\Scripts\python tools\verify_framework.py
 
 # 新规则验证（单据号→订单编号/E列业务类型/单据日期→订单日期+计划到货日期、格式保持、模板不被覆盖）
-.venv\Scripts\python tools\verify_new_rule.py
+.venv\Scripts\python tools\make_test_data.py   # 先生成测试数据
+.venv\Scripts\python tools\verify_new_rule.py  # 再执行验证
 
 # Excel模板结构分析
 .venv\Scripts\python tools\analyze_excel.py
